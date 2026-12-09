@@ -14,6 +14,15 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    if (res.status === 404 || res.status === 405) {
+      throw new Error(
+        'Yapay zeka belge ayrıştırma ve üretim servisi yalnızca tam sunucu (Node/Express) ortamında çalışır. Statik GitHub Pages üzerinde manuel ders/kazanım ekleme, müfredat takibi, ders sonu anketi ve örnek veri özelliklerini doğrudan kullanabilirsiniz.'
+      );
+    }
+    throw new Error(`Sunucudan beklenmeyen yanıt alındı (${res.status}).`);
+  }
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data.error || `Sunucu hatası (${res.status})`);

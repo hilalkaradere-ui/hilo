@@ -79,6 +79,20 @@ npm run build
 npm start
 ```
 
+### 6. GitHub Pages Üzerinde HTML (`index.html`) Olarak Yayınlama
+
+GitHub Pages statik HTML barındırdığı için repo kökündeki `index.html` yerine derlenmiş HTML çıktısının yayınlanması gerekir (aksi halde tarayıcı `.tsx` dosyasını çalıştıramadığı için beyaz sayfa görünür):
+
+- **Yöntem 1 — Hazır `docs/index.html` Klasörü ile (En Kolay):**
+  1. GitHub deponuzda **Settings > Pages** bölümüne girin.
+  2. **Source:** `Deploy from a branch` seçin.
+  3. **Branch:** `main`, **Folder:** `/docs` seçip **Save** butonuna basın.
+  4. Kodda değişiklik yaptıktan sonra `npm run build:pages` komutu ile `docs/` klasörünü güncelleyebilirsiniz.
+- **Yöntem 2 — Otomatik GitHub Actions ile:**
+  - **Settings > Pages > Source** alanından **GitHub Actions** seçin; `.github/workflows/deploy.yml` her `main` push işleminde `dist/index.html` çıktısını otomatik yayınlar.
+- **Firebase Yetkili Alan Adı Notu:** Google ile giriş özelliğinin GitHub Pages adresinizde çalışması için Firebase Console > **Authentication > Settings > Authorized domains** listesine `<kullanici-adiniz>.github.io` alan adını ekleyin.
+- *Not:* Statik HTML (GitHub Pages) modunda ders programı, kazanım takibi, günlük plan düzenleme/yazdırma, ders sonu anketi ve örnek veri özellikleri doğrudan çalışır; yapay zeka ile otomatik belge ayrıştırma ve soru üretimi için tam sunucu (`npm start` veya bulut yayın bağlantısı) gerekir.
+
 ---
 
 ## Proje Dizini

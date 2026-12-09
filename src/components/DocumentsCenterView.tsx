@@ -114,6 +114,17 @@ export function DocumentsCenterView({
   const [scenProfile, setScenProfile] = useState('');
   const [scenRules, setScenRules] = useState('');
 
+  // Manual quick timetable slot form (works offline/static without backend)
+  const [showManualSlot, setShowManualSlot] = useState(false);
+  const [slotDay, setSlotDay] = useState(1);
+  const [slotLessonNo, setSlotLessonNo] = useState(1);
+  const [slotStart, setSlotStart] = useState('08:30');
+  const [slotEnd, setSlotEnd] = useState('09:10');
+  const [slotClass, setSlotClass] = useState('8-A');
+  const [slotGrade, setSlotGrade] = useState('8. Sınıf');
+  const [slotSubject, setSlotSubject] = useState('Matematik');
+  const [slotRoom, setSlotRoom] = useState('');
+
   const handleUploadAndParse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedCategory === 'exam_results') {
@@ -209,6 +220,34 @@ export function DocumentsCenterView({
     }
   };
 
+  const handleSaveManualSlot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!slotClass.trim() || !slotSubject.trim()) return;
+    setProcessing(true);
+    setError(null);
+    try {
+      const saved = await saveTimetableBatch(uid, [
+        {
+          dayOfWeek: slotDay,
+          lessonNumber: slotLessonNo,
+          startTime: slotStart,
+          endTime: slotEnd,
+          className: slotClass,
+          gradeLevel: slotGrade,
+          subject: slotSubject,
+          room: slotRoom,
+        },
+      ]);
+      onSlotsAdded(saved);
+      setShowManualSlot(false);
+      setSuccessMsg(`${slotClass} (${slotSubject}) ders saati programa eklendi.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Ders saati kaydedilemedi.');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
   const handleSeed = async () => {
     setSeeding(true);
     setError(null);
@@ -294,15 +333,112 @@ export function DocumentsCenterView({
             </p>
           </div>
           {selectedCategory !== 'exam_results' && (
-            <button
-              type="button"
-              onClick={() => setRawText(activeSpec.exampleText)}
-              className="text-xs font-medium text-blue-700 hover:underline whitespace-nowrap shrink-0"
-            >
-              Örnek Metin Doldur
-            </button>
+            <div className="flex items-center gap-3 shrink-0">
+              {selectedCategory === 'timetable' && (
+                <button
+                  type="button"
+                  onClick={() => setShowManualSlot(!showManualSlot)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50 whitespace-nowrap"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Manuel Ders Ekle
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setRawText(activeSpec.exampleText)}
+                className="text-xs font-medium text-blue-700 hover:underline whitespace-nowrap"
+              >
+                Örnek Metin Doldur
+              </button>
+            </div>
           )}
         </div>
+
+        {showManualSlot && selectedCategory === 'timetable' && (
+          <form onSubmit={handleSaveManualSlot} className="mb-5 p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
+            <div className="text-xs font-semibold text-slate-900">Haftalık Programa Manuel Ders Ekle</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <select
+                value={slotDay}
+                onChange={(e) => setSlotDay(Number(e.target.value))}
+                className="p-2 text-xs bg-white border border-slate-300 rounded-lg"
+              >
+                <option value={1}>Pazartesi</option>
+                <option value={2}>Salı</option>
+                <option value={3}>Çarşamba</option>
+                <option value={4}>Perşembe</option>
+                <option value={5}>Cuma</option>
+              </select>
+              <input
+                type="number"
+                min={1}
+                max={12}
+                value={slotLessonNo}
+                onChange={(e) => setSlotLessonNo(Number(e.target.value))}
+                placeholder="Ders No"
+                className="p-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+              />
+              <input
+                value={slotStart}
+                onChange={(e) => setSlotStart(e.target.value)}
+                placeholder="Başlangıç (08:30)"
+                className="p-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+              />
+              <input
+                value={slotEnd}
+                onChange={(e) => setSlotEnd(e.target.value)}
+                placeholder="Bitiş (09:10)"
+                className="p-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <input
+                required
+                value={slotClass}
+                onChange={(e) => setSlotClass(e.target.value)}
+                placeholder="Şube (8-A)"
+                className="p-2 text-xs bg-white border border-slate-300 rounded-lg"
+              />
+              <input
+                required
+                value={slotGrade}
+                onChange={(e) => setSlotGrade(e.target.value)}
+                placeholder="Düzey (8. Sınıf)"
+                className="p-2 text-xs bg-white border border-slate-300 rounded-lg"
+              />
+              <input
+                required
+                value={slotSubject}
+                onChange={(e) => setSlotSubject(e.target.value)}
+                placeholder="Ders (Matematik)"
+                className="p-2 text-xs bg-white border border-slate-300 rounded-lg"
+              />
+              <input
+                value={slotRoom}
+                onChange={(e) => setSlotRoom(e.target.value)}
+                placeholder="Derslik (İsteğe bağlı)"
+                className="p-2 text-xs bg-white border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowManualSlot(false)}
+                className="px-3 py-1.5 text-xs text-slate-600"
+              >
+                Vazgeç
+              </button>
+              <button
+                type="submit"
+                disabled={processing}
+                className="px-4 py-1.5 bg-blue-700 text-white text-xs font-medium rounded-lg"
+              >
+                Dersi Ekle
+              </button>
+            </div>
+          </form>
+        )}
 
         {error && (
           <div className="mb-4 p-3.5 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2.5 text-xs text-red-800">

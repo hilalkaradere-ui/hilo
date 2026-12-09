@@ -96,11 +96,23 @@ function MainWorkspace() {
   const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => {
-      setUser(u);
-      setAuthReady(true);
-    });
-    return unsub;
+    const timer = window.setTimeout(() => setAuthReady(true), 3000);
+    const unsub = onAuthStateChanged(
+      auth,
+      (u) => {
+        window.clearTimeout(timer);
+        setUser(u);
+        setAuthReady(true);
+      },
+      () => {
+        window.clearTimeout(timer);
+        setAuthReady(true);
+      }
+    );
+    return () => {
+      window.clearTimeout(timer);
+      unsub();
+    };
   }, []);
 
   useEffect(() => {

@@ -425,7 +425,7 @@ export function AssessmentHubView({
                 </div>
 
                 <div className="divide-y divide-slate-200">
-                  {activeBank.questions.map((q, index) => (
+                  {(activeBank.questions || []).map((q, index) => (
                     <div key={q.id || index} className="py-5 first:pt-0 space-y-3">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                         <span className="font-mono font-semibold text-slate-900">
