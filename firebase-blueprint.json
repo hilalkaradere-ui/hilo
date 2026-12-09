@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Öğretmen hesap profili, okul ve branş bilgileri.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
+        "schoolName": { "type": "string", "maxLength": 160 },
+        "branch": { "type": "string", "maxLength": 80 },
+        "locationContext": { "type": "string", "maxLength": 500 },
+        "demoSeeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "username", "email", "createdAt", "updatedAt"]
+    },
+    "TimetableSlot": {
+      "title": "TimetableSlot",
+      "description": "Haftalık ders programındaki tek bir ders saati kaydı.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "dayOfWeek": { "type": "integer" },
+        "lessonNumber": { "type": "integer" },
+        "startTime": { "type": "string", "maxLength": 10 },
+        "endTime": { "type": "string", "maxLength": 10 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "gradeLevel": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "room": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dayOfWeek", "lessonNumber", "startTime", "endTime", "className", "gradeLevel", "subject", "createdAt", "updatedAt"]
+    },
+    "CurriculumOutcome": {
+      "title": "CurriculumOutcome",
+      "description": "Müfredat kazanım maddesi ve işleniş durumu.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "gradeLevel": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "weekNumber": { "type": "integer" },
+        "unitName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "outcomeCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "outcomeText": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["planned", "in_progress", "completed", "needs_remediation"] },
+        "completedClasses": { "type": "array" },
+        "teacherNote": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "gradeLevel", "subject", "weekNumber", "unitName", "outcomeCode", "outcomeText", "status", "completedClasses", "createdAt", "updatedAt"]
+    },
+    "LessonPlan": {
+      "title": "LessonPlan",
+      "description": "Günün ve sınıfın kazanımlarına göre hazırlanmış günlük ders planı.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "dateStr": { "type": "string", "maxLength": 20 },
+        "className": { "type": "string", "maxLength": 30 },
+        "gradeLevel": { "type": "string", "maxLength": 30 },
+        "subject": { "type": "string", "maxLength": 100 },
+        "durationMinutes": { "type": "integer" },
+        "outcomeCodes": { "type": "array" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "warmUp": { "type": "string", "maxLength": 2500 },
+        "exploration": { "type": "string", "maxLength": 4500 },
+        "practice": { "type": "string", "maxLength": 3500 },
+        "assessment": { "type": "string", "maxLength": 2500 },
+        "differentiation": { "type": "string", "maxLength": 2500 },
+        "materials": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dateStr", "className", "gradeLevel", "subject", "durationMinutes", "outcomeCodes", "title", "warmUp", "exploration", "practice", "assessment", "createdAt", "updatedAt"]
+    },
+    "LessonEvaluation": {
+      "title": "LessonEvaluation",
+      "description": "Ders sonu öğretmen öz-değerlendirme anketi yanıtı.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "dateStr": { "type": "string", "maxLength": 20 },
+        "className": { "type": "string", "maxLength": 30 },
+        "subject": { "type": "string", "maxLength": 100 },
+        "outcomeCode": { "type": "string", "maxLength": 40 },
+        "masteryLevel": { "type": "string", "enum": ["full", "partial", "remediation"] },
+        "engagementScore": { "type": "integer" },
+        "pacing": { "type": "string", "enum": ["sufficient", "too_short", "too_long"] },
+        "difficulties": { "type": "string", "maxLength": 1200 },
+        "nextAction": { "type": "string", "maxLength": 1200 },
+        "aiFollowUpAnswers": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dateStr", "className", "subject", "outcomeCode", "masteryLevel", "engagementScore", "pacing", "createdAt", "updatedAt"]
+    },
+    "WorkplaceScenario": {
+      "title": "WorkplaceScenario",
+      "description": "Görev yeri profili ve il/ilçe/okul sınav senaryosu.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "schoolType": { "type": "string", "maxLength": 120 },
+        "provinceDistrict": { "type": "string", "maxLength": 140 },
+        "examFormat": { "type": "string", "maxLength": 140 },
+        "studentProfile": { "type": "string", "maxLength": 2000 },
+        "scenarioRules": { "type": "string", "maxLength": 4000 },
+        "sourceFileName": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "schoolType", "examFormat", "scenarioRules", "createdAt", "updatedAt"]
+    },
+    "QuestionBank": {
+      "title": "QuestionBank",
+      "description": "Müfredat sonu ve görev yeri senaryosuna göre üretilen soru bankası.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "gradeLevel": { "type": "string", "maxLength": 30 },
+        "subject": { "type": "string", "maxLength": 100 },
+        "scenarioTitle": { "type": "string", "maxLength": 180 },
+        "unitScope": { "type": "string", "maxLength": 240 },
+        "questions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "gradeLevel", "subject", "scenarioTitle", "questions", "createdAt", "updatedAt"]
+    },
+    "ExamAnalysis": {
+      "title": "ExamAnalysis",
+      "description": "Deneme sınavı kazanım başarı analizi ve telafi planı.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "examTitle": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "className": { "type": "string", "maxLength": 30 },
+        "subject": { "type": "string", "maxLength": 100 },
+        "dateStr": { "type": "string", "maxLength": 20 },
+        "studentCount": { "type": "integer" },
+        "averageScore": { "type": "number" },
+        "outcomeBreakdown": { "type": "array" },
+        "aiSummary": { "type": "string", "maxLength": 5000 },
+        "remediationPlan": { "type": "string", "maxLength": 5000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "examTitle", "className", "subject", "dateStr", "studentCount", "averageScore", "outcomeBreakdown", "aiSummary", "remediationPlan", "createdAt", "updatedAt"]
+    },
+    "UploadedDocument": {
+      "title": "UploadedDocument",
+      "description": "Sisteme yüklenen belge ve ayrıştırma özeti kaydı.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "enum": ["timetable", "curriculum", "scenario", "exam_results"] },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "fileType": { "type": "string", "maxLength": 80 },
+        "extractedSummary": { "type": "string", "maxLength": 1000 },
+        "itemCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "category", "fileName", "fileType", "extractedSummary", "itemCount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/TeacherProfile" },
+      "description": "Öğretmen profil bilgileri (yalnızca hesap sahibi erişebilir)."
+    },
+    "/timetableSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/TimetableSlot" },
+      "description": "Öğretmenin haftalık ders programı kayıtları."
+    },
+    "/curriculumOutcomes/{outcomeId}": {
+      "schema": { "$ref": "#/entities/CurriculumOutcome" },
+      "description": "Müfredat kazanım kayıtları ve sınıf bazlı ilerleme."
+    },
+    "/lessonPlans/{planId}": {
+      "schema": { "$ref": "#/entities/LessonPlan" },
+      "description": "Hazırlanan günlük ders planları."
+    },
+    "/lessonEvaluations/{evalId}": {
+      "schema": { "$ref": "#/entities/LessonEvaluation" },
+      "description": "Ders sonu öğretmen öz-değerlendirme kayıtları."
+    },
+    "/workplaceScenarios/{scenarioId}": {
+      "schema": { "$ref": "#/entities/WorkplaceScenario" },
+      "description": "Görev yeri ve sınav senaryosu kayıtları."
+    },
+    "/questionBanks/{bankId}": {
+      "schema": { "$ref": "#/entities/QuestionBank" },
+      "description": "Üretilen soru bankaları."
+    },
+    "/examAnalyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/ExamAnalysis" },
+      "description": "Deneme sınavı kazanım analizleri."
+    },
+    "/uploadedDocuments/{docId}": {
+      "schema": { "$ref": "#/entities/UploadedDocument" },
+      "description": "Yüklenen belge meta verileri."
+    }
+  }
+}

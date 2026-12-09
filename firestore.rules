@@ -1,0 +1,331 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(ownerId) {
+      return isVerified() && request.auth.uid == ownerId;
+    }
+
+    function isValidTeacherProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'username', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'username', 'email', 'schoolName', 'branch', 'locationContext', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 160))
+        && (!('branch' in data) || (data.branch is string && data.branch.size() <= 80))
+        && (!('locationContext' in data) || (data.locationContext is string && data.locationContext.size() <= 500))
+        && (!('demoSeeded' in data) || data.demoSeeded is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTimetableSlot(data) {
+      return data.keys().hasAll(['ownerId', 'dayOfWeek', 'lessonNumber', 'startTime', 'endTime', 'className', 'gradeLevel', 'subject', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'dayOfWeek', 'lessonNumber', 'startTime', 'endTime', 'className', 'gradeLevel', 'subject', 'room', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.dayOfWeek is int && data.dayOfWeek >= 1 && data.dayOfWeek <= 7
+        && data.lessonNumber is int && data.lessonNumber >= 1 && data.lessonNumber <= 12
+        && data.startTime is string && data.startTime.size() >= 1 && data.startTime.size() <= 10
+        && data.endTime is string && data.endTime.size() >= 1 && data.endTime.size() <= 10
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 30
+        && data.gradeLevel is string && data.gradeLevel.size() >= 1 && data.gradeLevel.size() <= 30
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100
+        && (!('room' in data) || (data.room is string && data.room.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCurriculumOutcome(data) {
+      return data.keys().hasAll(['ownerId', 'gradeLevel', 'subject', 'weekNumber', 'unitName', 'outcomeCode', 'outcomeText', 'status', 'completedClasses', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'gradeLevel', 'subject', 'weekNumber', 'unitName', 'outcomeCode', 'outcomeText', 'status', 'completedClasses', 'teacherNote', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.gradeLevel is string && data.gradeLevel.size() >= 1 && data.gradeLevel.size() <= 30
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100
+        && data.weekNumber is int && data.weekNumber >= 1 && data.weekNumber <= 45
+        && data.unitName is string && data.unitName.size() >= 1 && data.unitName.size() <= 200
+        && data.outcomeCode is string && data.outcomeCode.size() >= 1 && data.outcomeCode.size() <= 40
+        && data.outcomeText is string && data.outcomeText.size() >= 1 && data.outcomeText.size() <= 1200
+        && data.status in ['planned', 'in_progress', 'completed', 'needs_remediation']
+        && data.completedClasses is list && data.completedClasses.size() <= 25
+        && (data.completedClasses.size() == 0 || data.completedClasses[0] is string)
+        && (!('teacherNote' in data) || (data.teacherNote is string && data.teacherNote.size() <= 600))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLessonPlan(data) {
+      return data.keys().hasAll(['ownerId', 'dateStr', 'className', 'gradeLevel', 'subject', 'durationMinutes', 'outcomeCodes', 'title', 'warmUp', 'exploration', 'practice', 'assessment', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'dateStr', 'className', 'gradeLevel', 'subject', 'durationMinutes', 'outcomeCodes', 'title', 'warmUp', 'exploration', 'practice', 'assessment', 'differentiation', 'materials', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.dateStr is string && data.dateStr.size() >= 1 && data.dateStr.size() <= 20
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 30
+        && data.gradeLevel is string && data.gradeLevel.size() >= 1 && data.gradeLevel.size() <= 30
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100
+        && data.durationMinutes is int && data.durationMinutes >= 10 && data.durationMinutes <= 240
+        && data.outcomeCodes is list && data.outcomeCodes.size() <= 15
+        && (data.outcomeCodes.size() == 0 || data.outcomeCodes[0] is string)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.warmUp is string && data.warmUp.size() <= 2500
+        && data.exploration is string && data.exploration.size() <= 4500
+        && data.practice is string && data.practice.size() <= 3500
+        && data.assessment is string && data.assessment.size() <= 2500
+        && (!('differentiation' in data) || (data.differentiation is string && data.differentiation.size() <= 2500))
+        && (!('materials' in data) || (data.materials is list && data.materials.size() <= 20 && (data.materials.size() == 0 || data.materials[0] is string)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLessonEvaluation(data) {
+      return data.keys().hasAll(['ownerId', 'dateStr', 'className', 'subject', 'outcomeCode', 'masteryLevel', 'engagementScore', 'pacing', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'dateStr', 'className', 'subject', 'outcomeCode', 'masteryLevel', 'engagementScore', 'pacing', 'difficulties', 'nextAction', 'aiFollowUpAnswers', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.dateStr is string && data.dateStr.size() >= 1 && data.dateStr.size() <= 20
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 30
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100
+        && data.outcomeCode is string && data.outcomeCode.size() >= 1 && data.outcomeCode.size() <= 40
+        && data.masteryLevel in ['full', 'partial', 'remediation']
+        && data.engagementScore is int && data.engagementScore >= 1 && data.engagementScore <= 5
+        && data.pacing in ['sufficient', 'too_short', 'too_long']
+        && (!('difficulties' in data) || (data.difficulties is string && data.difficulties.size() <= 1200))
+        && (!('nextAction' in data) || (data.nextAction is string && data.nextAction.size() <= 1200))
+        && (!('aiFollowUpAnswers' in data) || (data.aiFollowUpAnswers is list && data.aiFollowUpAnswers.size() <= 10 && (data.aiFollowUpAnswers.size() == 0 || data.aiFollowUpAnswers[0] is string)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkplaceScenario(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'schoolType', 'examFormat', 'scenarioRules', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'schoolType', 'provinceDistrict', 'examFormat', 'studentProfile', 'scenarioRules', 'sourceFileName', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.schoolType is string && data.schoolType.size() >= 1 && data.schoolType.size() <= 120
+        && (!('provinceDistrict' in data) || (data.provinceDistrict is string && data.provinceDistrict.size() <= 140))
+        && data.examFormat is string && data.examFormat.size() >= 1 && data.examFormat.size() <= 140
+        && (!('studentProfile' in data) || (data.studentProfile is string && data.studentProfile.size() <= 2000))
+        && data.scenarioRules is string && data.scenarioRules.size() >= 1 && data.scenarioRules.size() <= 4000
+        && (!('sourceFileName' in data) || (data.sourceFileName is string && data.sourceFileName.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuestionBank(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'gradeLevel', 'subject', 'scenarioTitle', 'questions', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'gradeLevel', 'subject', 'scenarioTitle', 'unitScope', 'questions', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.gradeLevel is string && data.gradeLevel.size() >= 1 && data.gradeLevel.size() <= 30
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100
+        && data.scenarioTitle is string && data.scenarioTitle.size() >= 1 && data.scenarioTitle.size() <= 180
+        && (!('unitScope' in data) || (data.unitScope is string && data.unitScope.size() <= 240))
+        && data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 30
+        && data.questions[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExamAnalysis(data) {
+      return data.keys().hasAll(['ownerId', 'examTitle', 'className', 'subject', 'dateStr', 'studentCount', 'averageScore', 'outcomeBreakdown', 'aiSummary', 'remediationPlan', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'examTitle', 'className', 'subject', 'dateStr', 'studentCount', 'averageScore', 'outcomeBreakdown', 'aiSummary', 'remediationPlan', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.examTitle is string && data.examTitle.size() >= 1 && data.examTitle.size() <= 180
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 30
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100
+        && data.dateStr is string && data.dateStr.size() >= 1 && data.dateStr.size() <= 20
+        && data.studentCount is int && data.studentCount >= 1 && data.studentCount <= 500
+        && (data.averageScore is number || data.averageScore is int)
+        && data.outcomeBreakdown is list && data.outcomeBreakdown.size() <= 35
+        && (data.outcomeBreakdown.size() == 0 || data.outcomeBreakdown[0] is map)
+        && data.aiSummary is string && data.aiSummary.size() <= 5000
+        && data.remediationPlan is string && data.remediationPlan.size() <= 5000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUploadedDocument(data) {
+      return data.keys().hasAll(['ownerId', 'category', 'fileName', 'fileType', 'extractedSummary', 'itemCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'category', 'fileName', 'fileType', 'extractedSummary', 'itemCount', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.category in ['timetable', 'curriculum', 'scenario', 'exam_results']
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && data.fileType is string && data.fileType.size() >= 1 && data.fileType.size() <= 80
+        && data.extractedSummary is string && data.extractedSummary.size() <= 1000
+        && data.itemCount is int && data.itemCount >= 0 && data.itemCount <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isVerified() && request.auth.uid == userId
+        && isValidTeacherProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidTeacherProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'schoolName', 'branch', 'locationContext', 'demoSeeded', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /timetableSlots/{slotId} {
+      allow get: if isValidId(slotId) && isOwner(existing().ownerId);
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(slotId) && isVerified()
+        && isValidTimetableSlot(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(slotId) && isOwner(existing().ownerId)
+        && isValidTimetableSlot(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['dayOfWeek', 'lessonNumber', 'startTime', 'endTime', 'className', 'gradeLevel', 'subject', 'room', 'updatedAt']);
+      allow delete: if isValidId(slotId) && isOwner(existing().ownerId);
+    }
+
+    match /curriculumOutcomes/{outcomeId} {
+      allow get: if isValidId(outcomeId) && isOwner(existing().ownerId);
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(outcomeId) && isVerified()
+        && isValidCurriculumOutcome(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(outcomeId) && isOwner(existing().ownerId)
+        && isValidCurriculumOutcome(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completedClasses', 'teacherNote', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['weekNumber', 'unitName', 'outcomeCode', 'outcomeText', 'status', 'completedClasses', 'teacherNote', 'updatedAt'])
+        );
+      allow delete: if isValidId(outcomeId) && isOwner(existing().ownerId);
+    }
+
+    match /lessonPlans/{planId} {
+      allow get: if isValidId(planId) && isOwner(existing().ownerId);
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(planId) && isVerified()
+        && isValidLessonPlan(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(planId) && isOwner(existing().ownerId)
+        && isValidLessonPlan(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'warmUp', 'exploration', 'practice', 'assessment', 'differentiation', 'materials', 'durationMinutes', 'outcomeCodes', 'updatedAt']);
+      allow delete: if isValidId(planId) && isOwner(existing().ownerId);
+    }
+
+    match /lessonEvaluations/{evalId} {
+      allow get: if isValidId(evalId) && isOwner(existing().ownerId);
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(evalId) && isVerified()
+        && isValidLessonEvaluation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(evalId) && isOwner(existing().ownerId)
+        && isValidLessonEvaluation(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['masteryLevel', 'engagementScore', 'pacing', 'difficulties', 'nextAction', 'aiFollowUpAnswers', 'updatedAt']);
+      allow delete: if isValidId(evalId) && isOwner(existing().ownerId);
+    }
+
+    match /workplaceScenarios/{scenarioId} {
+      allow get: if isValidId(scenarioId) && isOwner(existing().ownerId);
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(scenarioId) && isVerified()
+        && isValidWorkplaceScenario(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(scenarioId) && isOwner(existing().ownerId)
+        && isValidWorkplaceScenario(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'schoolType', 'provinceDistrict', 'examFormat', 'studentProfile', 'scenarioRules', 'sourceFileName', 'updatedAt']);
+      allow delete: if isValidId(scenarioId) && isOwner(existing().ownerId);
+    }
+
+    match /questionBanks/{bankId} {
+      allow get: if isValidId(bankId) && isOwner(existing().ownerId);
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(bankId) && isVerified()
+        && isValidQuestionBank(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bankId) && isOwner(existing().ownerId)
+        && isValidQuestionBank(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'scenarioTitle', 'unitScope', 'questions', 'updatedAt']);
+      allow delete: if isValidId(bankId) && isOwner(existing().ownerId);
+    }
+
+    match /examAnalyses/{analysisId} {
+      allow get: if isValidId(analysisId) && isOwner(existing().ownerId);
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(analysisId) && isVerified()
+        && isValidExamAnalysis(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(analysisId) && isOwner(existing().ownerId)
+        && isValidExamAnalysis(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['examTitle', 'averageScore', 'outcomeBreakdown', 'aiSummary', 'remediationPlan', 'updatedAt']);
+      allow delete: if isValidId(analysisId) && isOwner(existing().ownerId);
+    }
+
+    match /uploadedDocuments/{docId} {
+      allow get: if isValidId(docId) && isOwner(existing().ownerId);
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(docId) && isVerified()
+        && isValidUploadedDocument(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId) && isOwner(existing().ownerId)
+        && isValidUploadedDocument(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['extractedSummary', 'itemCount', 'updatedAt']);
+      allow delete: if isValidId(docId) && isOwner(existing().ownerId);
+    }
+  }
+}
